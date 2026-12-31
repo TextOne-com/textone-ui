@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/TextOne-com/textone-ui/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/TextOne-com/textone-ui/actions/workflows/ci.yml/badge.svg" /></a>
-  <img alt="version" src="https://img.shields.io/badge/version-0.5.0-5e377e" />
+  <img alt="version" src="https://img.shields.io/badge/version-0.6.0-5e377e" />
   <img alt="Vue 3" src="https://img.shields.io/badge/Vue-3.5-42b883" />
   <img alt="Reka UI" src="https://img.shields.io/badge/Reka%20UI-2.11-2c0e56" />
   <img alt="tests" src="https://img.shields.io/badge/tests-97%20passing-1f6b4f" />
@@ -93,8 +93,8 @@ echo "//npm.pkg.github.com/:_authToken=$(gh auth token)" >> ~/.npmrc
 
 ```jsonc
 // package.json
-"@textone-com/tokens": "^0.5.0",
-"@textone-com/vue": "^0.5.0"
+"@textone-com/tokens": "^0.6.0",
+"@textone-com/vue": "^0.6.0"
 ```
 
 **3. 🎨 Import the styles**
@@ -175,6 +175,7 @@ the tests before publishing. A published version cannot be replaced: fix forward
 | 🩹 0.3.1 | 2026-11-21 | The dark theme is opt-in: 0.3.0 followed the device everywhere and turned the light-only public site half dark |
 | ✨ 0.4.0 | 2026-11-21 | `TxDataTable`: a `card` slot shows one card per row below 640 px, with a "Filtros" panel for order and filters; saved views ("Vistas") under `viewsKey`; 83 tests |
 | 🔐 0.5.0 | 2026-11-23 | For signing in: `TxPasswordInput` (show button, Caps Lock warning, 36 px target on touch); `TxBrandLockup` `inverse` for the purple panel and `role="img"` when it is not a link; `TxIconButton` `positive` / `negative` (a decision's ✓ and ✗); `TxDataTable` columns with `stickyEnd` (actions fixed to the right); 97 tests |
+| 📱 0.6.0 | 2026-12-31 | Room on a phone: a narrow `TxDataTable`, as cards or not, keeps its order, filters, columns and "Exportar" behind three dots, in a sheet from the bottom, and its toolbar on one line; `TxTableOptions` and `TxColumnFilter` do the same for a list that is not a table; on touch, 44 px × in dialogs and sheets, and 16 px fields so iOS does not zoom in; below 768 px, controls 40 px high, page titles 22 px, a `TxSegmentedControl` that wraps instead of being cut, a `TxDateField` that fits, and a phone layout for `TxDocumentPaper`, with `titled` when the page already names the document |
 
 ## 🔭 Next
 

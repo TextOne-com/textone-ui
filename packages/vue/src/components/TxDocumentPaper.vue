@@ -11,11 +11,13 @@ defineProps<{
   /** A line under the number — the company, since both number their own series. */
   subtitle?: string;
   facts: { label: string; value?: string }[];
+  /** The page's title already says the kind and the number: on a phone the paper starts at its facts. */
+  titled?: boolean;
 }>();
 </script>
 
 <template>
-  <article class="tx-paper" :aria-label="`${kind} ${number}`">
+  <article class="tx-paper" :data-titled="titled || undefined" :aria-label="`${kind} ${number}`">
     <header class="tx-paper__head">
       <div>
         <div class="tx-paper__kind">{{ kind }}</div>

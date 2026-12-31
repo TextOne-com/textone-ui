@@ -81,16 +81,25 @@ export function sortRows<Row>(rows: Row[], columns: DataColumn<Row>[], sort: Sor
     .map((x) => x.row);
 }
 
-export function isActive(filter: FilterValue | undefined): boolean {
+export function isFilterActive(filter: FilterValue | undefined): boolean {
   if (!filter) return false;
   if (filter.kind === "text") return filter.text.trim() !== "";
   if (filter.kind === "options") return filter.values.length > 0;
   return Boolean(filter.min?.trim() || filter.max?.trim());
 }
 
+/** A column's filter as it stands, or an empty one of its kind: what TxColumnFilter shows. */
+export function filterValueOf<Row>(column: DataColumn<Row>, filters: Filters): FilterValue {
+  const f = filters[column.id];
+  if (f) return f;
+  if (column.filter === "options") return { kind: "options", values: [] };
+  if (column.filter === "range") return { kind: "range" };
+  return { kind: "text", text: "" };
+}
+
 /** Rows that pass every active column filter. */
 export function filterRows<Row>(rows: Row[], columns: DataColumn<Row>[], filters: Filters): Row[] {
-  const active = columns.filter((c) => isActive(filters[c.id]));
+  const active = columns.filter((c) => isFilterActive(filters[c.id]));
   if (!active.length) return rows;
   return rows.filter((row) =>
     active.every((c) => {
@@ -172,7 +181,7 @@ export type SavedView = {
 
 /** What a view captures of the table as it is now. Inactive filters are left out. */
 export function snapshotView(name: string, filters: Filters, sort: SortState, layout: TableLayout): SavedView {
-  const active = Object.fromEntries(Object.entries(filters).filter(([, f]) => isActive(f)));
+  const active = Object.fromEntries(Object.entries(filters).filter(([, f]) => isFilterActive(f)));
   return { name, filters: active, sort, hidden: [...layout.hidden].sort(), pinned: [...layout.pinned] };
 }
 

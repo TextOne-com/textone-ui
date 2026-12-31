@@ -213,12 +213,12 @@ test("saving a view and applying it brings back its filters and order", async ()
   expect(filters.value).toEqual({ status: { kind: "options", values: ["ACTIVE"] } });
 });
 
-test("on a narrow frame, a card slot turns rows into cards with a Filtros panel", async () => {
+test("on a narrow frame, a card slot turns rows into cards, their tools behind three dots", async () => {
   const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
   Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 390 });
   try {
     render(TxDataTable as never, {
-      props: { rows, columns, rowKey: (r: Row) => r.id, label: "Cuentas" } as never,
+      props: { rows, columns, rowKey: (r: Row) => r.id, label: "Cuentas", exportName: "cuentas" } as never,
       slots: { card: '<template #card="{ row }"><strong>{{ row.name }}</strong></template>' },
       global: { stubs: { "transition-group": false } },
     });
@@ -226,18 +226,32 @@ test("on a narrow frame, a card slot turns rows into cards with a Filtros panel"
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByRole("button", { name: "Columnas" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Filtros" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Exportar" })).toBeNull();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Opciones de la lista" }));
+    const sheet = await screen.findByRole("dialog", { name: "Opciones de la lista" });
+    expect(within(sheet).getByRole("combobox", { name: "Ordenar por" })).toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: "Exportar" })).toBeInTheDocument();
+    await fireEvent.update(within(sheet).getByRole("textbox", { name: "Filtrar Cuenta" }), "zzz");
+    await fireEvent.click(within(sheet).getByRole("button", { name: "Cerrar" }));
+    expect(await screen.findByRole("button", { name: "Opciones de la lista, 1 filtro activo" })).toBeInTheDocument();
   } finally {
     if (width) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
   }
 });
 
-test("without a card slot, a narrow frame keeps the table", () => {
+test("without a card slot, a narrow frame keeps the table, and its columns go behind the dots", async () => {
   const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
   Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 390 });
   try {
-    render(TxDataTable as never, { props: { rows, columns, rowKey: (r: Row) => r.id, label: "Cuentas" } as never });
+    render(TxDataTable as never, { props: { rows, columns, rowKey: (r: Row) => r.id, label: "Cuentas", exportName: "cuentas" } as never });
     expect(screen.getByRole("table")).toBeInTheDocument();
+    await fireEvent.click(await screen.findByRole("button", { name: "Opciones de la lista" }));
+    expect(screen.queryByRole("button", { name: "Columnas" })).toBeNull();
+    const sheet = await screen.findByRole("dialog", { name: "Opciones de la lista" });
+    expect(within(sheet).getByRole("button", { name: "Exportar" })).toBeInTheDocument();
+    await fireEvent.click(within(sheet).getByRole("checkbox", { name: "Estado" }));
+    expect(screen.queryByRole("columnheader", { name: /Estado/, hidden: true })).toBeNull();
   } finally {
     if (width) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
   }
