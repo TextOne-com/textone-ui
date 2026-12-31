@@ -112,8 +112,8 @@ A table that **each person arranges for their own work**, and that remembers it.
 - Rows slide when filtering or sorting (`tx-row`).
 
 - **Cards on a phone:** with a `card` slot, a table narrower than 640 px (its own width, not the
-  window's) shows one card per row. Headers are gone, so **Filtros** holds the order (a picker)
-  and every column's filter. Helpers keep cards alike: `tx-dt-card__top` (what the row is, and
+  window's) shows one card per row. Headers are gone, so **three dots** beside the toolbar open a
+  sheet with the order (a picker), every column's filter and **Exportar** (TxTableOptions). Helpers keep cards alike: `tx-dt-card__top` (what the row is, and
   its figure), `tx-dt-card__meta` (a quieter line), `tx-dt-card__actions`.
 - **Saved views** (`viewsKey`): **Vistas** saves the current filters, order and hidden/pinned
   columns under a name and brings them back; while the table still matches a view, the tool

@@ -1,10 +1,11 @@
 <script setup lang="ts" generic="Row">
-import TxTextInput from "../components/TxTextInput.vue";
+import TxTextInput from "./TxTextInput.vue";
 import type { DataColumn, FilterValue } from "../utils/dataTable";
 
 /**
  * One column's filter control — text, a list of options or a min–max range. TxDataTable shows
- * it in a header's menu and, as cards on a phone, in its "Filtros" panel.
+ * it in a header's menu and, as cards on a phone, among its options; a list that is not a table
+ * uses it on its own, with `filterValueOf` and `filterRows`.
  */
 const props = defineProps<{
   column: DataColumn<Row>;

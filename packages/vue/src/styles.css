@@ -3671,12 +3671,131 @@
   margin-top: 2px;
 }
 
+/* On a narrow frame, the tools are three dots: they fit beside the search or the switch, on one line. */
+.tx-dt[data-narrow] .tx-dt__toolbar {
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+}
+.tx-dt[data-narrow] .tx-dt__toolbar-start {
+  flex: 1 1 0;
+}
+.tx-dt[data-narrow] .tx-dt__toolbar-start {
+  min-height: 40px;
+}
+.tx-dt[data-narrow] .tx-dt__toolbar-start > .tx-field {
+  flex: 1 1 100%;
+  width: 100% !important;
+  max-width: none !important;
+}
+.tx-dt[data-narrow] .tx-dt__toolbar {
+  align-items: flex-start;
+}
+.tx-dt[data-narrow] .tx-dt__toolbar-start .tx-multi {
+  width: 100% !important;
+}
+.tx-dt[data-narrow] .tx-dt__toolbar-end {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+/* ── Table options (a phone's three dots) ──────────────────────────────────── */
+
+.tx-options {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, transparent);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-control);
+  color: var(--ink);
+  cursor: pointer;
+}
+.tx-options:hover,
+.tx-options[aria-expanded="true"] {
+  background: var(--hover);
+  color: var(--accent);
+}
+.tx-options[data-active] {
+  border-color: var(--brand-200);
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+.tx-options > svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+.tx-options__count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  font: 600 11px var(--font-ui);
+  color: var(--on-accent);
+}
+.tx-options__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.tx-options__body .tx-input {
+  height: 44px;
+  font-size: 16px;
+}
+.tx-options__body .tx-dt__check {
+  min-height: 40px;
+  font-size: 15px;
+}
+.tx-options__body .tx-dt__check input {
+  width: 20px;
+  height: 20px;
+}
+/* The sheet scrolls, not a list inside it. */
+.tx-options__body .tx-dt__options {
+  max-height: none;
+}
+.tx-options__actions {
+  display: flex;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+.tx-options__actions:empty {
+  display: none;
+}
+.tx-options__actions .tx-button {
+  flex: 1;
+  height: 44px;
+  font-size: 14px;
+}
+.tx-options__icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* A phone: the search takes the toolbar's first line, the tools the second. */
 @media (max-width: 639px) {
-  .tx-dt__toolbar-start > .tx-field:first-child {
+  .tx-dt:not([data-narrow]) .tx-dt__toolbar-start > .tx-field:first-child {
     flex: 1 1 100%;
   }
-  .tx-dt__toolbar-end {
+  .tx-dt:not([data-narrow]) .tx-dt__toolbar-end {
     width: 100%;
     justify-content: flex-end;
   }
@@ -3686,5 +3805,111 @@
   .tx-dt__resize::after,
   .tx-dt__table tbody td {
     transition: none;
+  }
+}
+
+/* ── Fingers ───────────────────────────────────────────────────────────────── */
+
+/* A dialog's and a sheet's × is 44 px, without making the header taller. */
+@media (pointer: coarse) {
+  :is(.tx-dialog__header, .tx-sheet__header) > .tx-icon-button {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin: -5px -8px -5px 0;
+  }
+}
+/* iOS zooms into a field whose text is under 16 px, and leaves the page zoomed. */
+@media (pointer: coarse) and (max-width: 767px) {
+  .tx-input,
+  .tx-multi__input,
+  .tx-textarea {
+    font-size: 16px;
+  }
+}
+
+/* ── A phone ───────────────────────────────────────────────────────────────── */
+
+/* What a finger presses is 40 px high or more, and a page's title leaves room for the page. */
+@media (max-width: 767px) {
+  .tx-title--1 {
+    font-size: 22px;
+    line-height: 1.3;
+  }
+  .tx-page-header {
+    padding-bottom: var(--space-3);
+  }
+  :is(.tx-button, .tx-input, .tx-multi, .tx-dt__tool) {
+    min-height: 40px;
+  }
+  .tx-icon-button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .tx-dialog__footer {
+    flex-wrap: wrap;
+  }
+  .tx-dialog__footer > .tx-button {
+    flex: 1 1 auto;
+    height: 44px;
+  }
+
+  /* Views that do not fit go on a second line, inside the same track: none is off the screen.
+     21 px is a pill while there is one line. */
+  .tx-segmented {
+    flex-wrap: wrap;
+    max-width: 100%;
+    border-radius: 21px;
+  }
+  .tx-segmented__item,
+  .tx-segmented--xs .tx-segmented__item {
+    flex: 1 1 auto;
+    justify-content: center;
+    height: 36px;
+  }
+
+  /* The whole date shows: the weekday gives it its place, and the field never shrinks past it. */
+  .tx-date {
+    min-width: 152px;
+  }
+  .tx-date__weekday {
+    display: none;
+  }
+  .tx-date__trigger,
+  .tx-date__clear {
+    width: 34px;
+    height: 34px;
+  }
+  .tx-date .tx-input {
+    padding-right: 42px;
+  }
+  .tx-date:has(.tx-date__clear) {
+    min-width: 188px;
+  }
+  .tx-date:has(.tx-date__clear) .tx-input {
+    padding-right: 78px;
+  }
+
+  /* The paper: its facts under its number, two to a line. */
+  .tx-paper__head {
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+  .tx-paper[data-titled] .tx-paper__head > :first-child {
+    display: none;
+  }
+  .tx-paper__facts {
+    flex: 1 1 100%;
+    grid-template-columns: auto 1fr;
+  }
+  .tx-paper__fact:nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+  .tx-paper__body {
+    padding-inline: var(--space-2);
+  }
+  .tx-paper__footer {
+    padding-inline: var(--space-4);
   }
 }

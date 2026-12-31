@@ -68,6 +68,7 @@ appears as a surface.
 | `number` | `string` | How the paper reads: `P.R. 2229`. Also the `number` slot |
 | `subtitle` | `string` | Line below the number (the company). Also the `subtitle` slot |
 | `facts` | `{ label; value? }[]` | Header data; `fact-<label>` replaces a value |
+| `titled` | `boolean` | The page's title already names the document: on a phone the paper starts at its facts |
 | default slot | | The body: almost always a `TxTable variant="paper"` |
 | `footer` slot | | Footnotes |
 

@@ -1,6 +1,5 @@
 <script setup lang="ts" generic="Row">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, watch } from "vue";
-import DataTableFilter from "../internal/DataTableFilter.vue";
 import {
   type CellValue,
   type DataColumn,
@@ -8,7 +7,8 @@ import {
   type Filters,
   type FilterValue,
   filterRows,
-  isActive,
+  filterValueOf,
+  isFilterActive,
   orderColumns,
   readViews,
   type SavedView,
@@ -20,11 +20,13 @@ import {
   upsertView,
   viewMatches,
 } from "../utils/dataTable";
+import DataTableColumns from "../internal/DataTableColumns.vue";
 import TxButton from "./TxButton.vue";
+import TxColumnFilter from "./TxColumnFilter.vue";
 import TxIconButton from "./TxIconButton.vue";
 import TxPopover from "./TxPopover.vue";
-import TxSegmentedControl from "./TxSegmentedControl.vue";
 import TxSelect from "./TxSelect.vue";
+import TxTableOptions from "./TxTableOptions.vue";
 import TxTextInput from "./TxTextInput.vue";
 
 /**
@@ -42,8 +44,9 @@ import TxTextInput from "./TxTextInput.vue";
  * first column (`groupHeader`).
  *
  * With a `card` slot, a frame narrower than 640 px shows one card per row instead of the table:
- * a list people scan on a phone. Headers are gone there, so "Filtros" holds the order and every
- * column's filter; "Columnas" is left out (the card decides what it shows).
+ * a list people scan on a phone. Headers are gone there, so three dots beside the toolbar open a
+ * sheet with the order, every column's filter and "Exportar" (TxTableOptions); "Columnas" is left
+ * out (the card decides what it shows).
  *
  * With `viewsKey`, "Vistas" saves the current filters, order and columns under a name and brings
  * them back ("Cuentas con saldo > $10 M"). Views live in this browser, under that key — give it
@@ -252,16 +255,10 @@ function ariaSort(c: DataColumn<Row>) {
   return sort.value.desc ? "descending" : "ascending";
 }
 
-function filterOf(c: DataColumn<Row>): FilterValue {
-  const f = filters.value[c.id];
-  if (f) return f;
-  if (c.filter === "options") return { kind: "options", values: [] };
-  if (c.filter === "range") return { kind: "range" };
-  return { kind: "text", text: "" };
-}
+const filterOf = (c: DataColumn<Row>) => filterValueOf(c, filters.value);
 function setFilter(c: DataColumn<Row>, value: FilterValue) {
   const next = { ...filters.value };
-  if (isActive(value)) next[c.id] = value;
+  if (isFilterActive(value)) next[c.id] = value;
   else delete next[c.id];
   filters.value = next;
 }
@@ -319,7 +316,7 @@ function chipText(c: DataColumn<Row>, f: FilterValue): string {
   return f.min ? `${c.header} ≥ ${fmt(f.min)}` : `${c.header} ≤ ${fmt(f.max ?? "")}`;
 }
 const activeFilters = computed(() =>
-  props.columns.filter((c) => isActive(filters.value[c.id])).map((c) => ({ c, f: filters.value[c.id] as FilterValue })),
+  props.columns.filter((c) => isFilterActive(filters.value[c.id])).map((c) => ({ c, f: filters.value[c.id] as FilterValue })),
 );
 
 // ── Saved views ──────────────────────────────────────────────────────────
@@ -419,21 +416,11 @@ onBeforeUnmount(() => {
   observer?.disconnect();
 });
 
-const densityOptions = [
-  { value: "compact", label: "Compacta" },
-  { value: "comfortable", label: "Cómoda" },
-];
-const density = computed({
-  get: () => layout.value.density,
-  set: (v: string) => {
-    layout.value.density = v as TableLayout["density"];
-  },
-});
 const valueOf = (c: DataColumn<Row>, row: Row): CellValue => c.value(row);
 </script>
 
 <template>
-  <div ref="root" class="tx-dt" :data-density="layout.density" :data-cards="cards || undefined">
+  <div ref="root" class="tx-dt" :data-density="layout.density" :data-narrow="narrow || undefined" :data-cards="cards || undefined">
     <div class="tx-dt__toolbar">
       <div class="tx-dt__toolbar-start">
         <slot name="toolbar" :shown="shownRows.length" :total="rows.length" />
@@ -467,72 +454,54 @@ const valueOf = (c: DataColumn<Row>, row: Row): CellValue => c.value(row);
             </form>
           </div>
         </TxPopover>
-        <TxPopover v-if="cards && (sortOptions.length || filterable.length)" align="end" :width="320" label="Ordenar y filtrar">
-          <template #trigger>
-            <button
-              type="button"
-              class="tx-dt__tool"
-              :aria-label="activeFilters.length ? `Filtros, ${activeFilters.length} ${activeFilters.length === 1 ? 'activo' : 'activos'}` : undefined"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
-              Filtros<span v-if="activeFilters.length" class="tx-dt__count" aria-hidden="true">{{ activeFilters.length }}</span>
-            </button>
-          </template>
-          <div class="tx-dt__menu">
-            <TxSelect
-              v-if="sortOptions.length"
-              v-model="sortChoice"
-              :options="sortOptions"
-              label="Ordenar por"
-              placeholder="Sin orden"
-              size="xs"
-              clearable
-            />
-            <div v-for="c in filterable" :key="c.id" class="tx-dt__card-filter">
-              <p class="tx-dt__menu-title">{{ c.header }}</p>
-              <DataTableFilter :column="c" :value="filterOf(c)" :options="c.filter === 'options' ? optionsOf(c) : []" @change="(v) => setFilter(c, v)" />
-            </div>
+        <TxTableOptions
+          v-if="narrow && (!cards || sortOptions.length || filterable.length || exportName)"
+          :active="activeFilters.length"
+        >
+          <TxSelect
+            v-if="sortOptions.length"
+            v-model="sortChoice"
+            :options="sortOptions"
+            label="Ordenar por"
+            placeholder="Sin orden"
+            clearable
+          />
+          <div v-for="c in filterable" :key="c.id" class="tx-dt__card-filter">
+            <p class="tx-dt__menu-title">{{ c.header }}</p>
+            <TxColumnFilter :column="c" :value="filterOf(c)" :options="c.filter === 'options' ? optionsOf(c) : []" @change="(v) => setFilter(c, v)" />
           </div>
-        </TxPopover>
-        <TxPopover v-if="!cards" align="end" :width="300" label="Columnas">
+          <DataTableColumns
+            v-if="!cards"
+            :columns="columns"
+            :layout="layout"
+            @toggle-hidden="toggleHidden"
+            @toggle-pin="togglePin"
+            @reset="resetLayout"
+          />
+          <template #actions="{ close }">
+            <TxButton v-if="activeFilters.length" variant="subtle" @click="clearFilters">Quitar filtros</TxButton>
+            <TxButton v-if="exportName" variant="default" @click="exportCsv(), close()">
+              <template #left><svg class="tx-options__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14" /></svg></template>
+              Exportar
+            </TxButton>
+          </template>
+        </TxTableOptions>
+        <TxPopover v-if="!narrow" align="end" :width="300" label="Columnas">
           <template #trigger>
             <button type="button" class="tx-dt__tool">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 5v14M15 5v14" /></svg>
               Columnas
             </button>
           </template>
-          <div class="tx-dt__menu">
-            <p class="tx-dt__menu-title">Columnas</p>
-            <div v-for="c in columns" :key="c.id" class="tx-dt__col-row">
-              <label class="tx-dt__check">
-                <input
-                  type="checkbox"
-                  :checked="!layout.hidden.includes(c.id)"
-                  :disabled="c.hideable === false"
-                  @change="toggleHidden(c.id)"
-                />
-                <span>{{ c.header }}</span>
-              </label>
-              <button
-                v-if="!c.stickyEnd"
-                type="button"
-                class="tx-dt__pin"
-                :aria-pressed="layout.pinned.includes(c.id)"
-                :aria-label="layout.pinned.includes(c.id) ? `Soltar ${c.header}` : `Fijar ${c.header}`"
-                :title="layout.pinned.includes(c.id) ? 'Soltar' : 'Fijar a la izquierda'"
-                @click="togglePin(c.id)"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l-4 4-4 1.5-1.5 1.5 7 7 1.5-1.5 1.5-4 4-4M9 15l-4.5 4.5M14.5 4l5.5 5.5" /></svg>
-              </button>
-            </div>
-            <div class="tx-dt__menu-row">
-              <span class="tx-dt__menu-label">Densidad</span>
-              <TxSegmentedControl v-model="density" :options="densityOptions" size="xs" label="Densidad" />
-            </div>
-            <TxButton variant="subtle" size="xs" @click="resetLayout">Restablecer columnas</TxButton>
-          </div>
+          <DataTableColumns
+            :columns="columns"
+            :layout="layout"
+            @toggle-hidden="toggleHidden"
+            @toggle-pin="togglePin"
+            @reset="resetLayout"
+          />
         </TxPopover>
-        <button v-if="exportName" type="button" class="tx-dt__tool" @click="exportCsv">
+        <button v-if="exportName && !narrow" type="button" class="tx-dt__tool" @click="exportCsv">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14" /></svg>
           Exportar
         </button>
@@ -600,7 +569,7 @@ const valueOf = (c: DataColumn<Row>, row: Row): CellValue => c.value(row);
               :data-stuck="stuckIds.has(c.id) || stuckEnd.has(c.id) || undefined"
               :data-first-end="firstStuckEnd === c.id || undefined"
               :data-last-stuck="lastStuck === c.id || undefined"
-              :data-filtered="isActive(filters[c.id]) || undefined"
+              :data-filtered="isFilterActive(filters[c.id]) || undefined"
               :aria-sort="ariaSort(c)"
               :style="cellStyle(c)"
             >
@@ -621,7 +590,7 @@ const valueOf = (c: DataColumn<Row>, row: Row): CellValue => c.value(row);
                 <TxPopover :width="260" align="end" :label="`Opciones de ${c.header}`">
                   <template #trigger>
                     <button type="button" class="tx-dt__menu-btn" :aria-label="`Opciones de ${c.header}`">
-                      <span v-if="isActive(filters[c.id])" class="tx-dt__dot" aria-hidden="true" />
+                      <span v-if="isFilterActive(filters[c.id])" class="tx-dt__dot" aria-hidden="true" />
                       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="12" cy="18" r="1.4" /></svg>
                     </button>
                   </template>
@@ -636,7 +605,7 @@ const valueOf = (c: DataColumn<Row>, row: Row): CellValue => c.value(row);
                     </template>
                     <template v-if="c.filter">
                       <p class="tx-dt__menu-title">Filtrar</p>
-                      <DataTableFilter :column="c" :value="filterOf(c)" :options="c.filter === 'options' ? optionsOf(c) : []" @change="(v) => setFilter(c, v)" />
+                      <TxColumnFilter :column="c" :value="filterOf(c)" :options="c.filter === 'options' ? optionsOf(c) : []" @change="(v) => setFilter(c, v)" />
                     </template>
                     <hr class="tx-dt__rule" />
                     <button v-if="!c.stickyEnd" type="button" class="tx-dt__item" @click="togglePin(c.id)">
